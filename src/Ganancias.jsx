@@ -129,6 +129,7 @@ function Ganancias() {
         let consulta = supabase
             .from('DetalleVentas')
             .select(`
+                idDetalle,
                 CantidadUnidades,
                 PrecioVentaUnitario,
                 Productos(idProducto, Nombre, PrecioCompra),
@@ -184,8 +185,14 @@ function Ganancias() {
         let ingresos = 0
         let costos = 0
         const gananciasPorProducto = new Map()
+        const detallesProcesados = new Set()
 
         data.forEach(detalle => {
+            if (detalle.idDetalle != null) {
+                if (detallesProcesados.has(detalle.idDetalle)) return
+                detallesProcesados.add(detalle.idDetalle)
+            }
+
             const cantidad = Number(detalle.CantidadUnidades)
             const ingreso = Number(detalle.PrecioVentaUnitario) * cantidad
             // Las ventas nuevas guardan qué lotes consumieron. Para ventas
