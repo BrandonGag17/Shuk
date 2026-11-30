@@ -157,7 +157,7 @@ function CrearVenta() {
     async function confirmarVenta() {
         const { error } = await supabase.rpc('registrar_venta_fifo', {
             p_id_cliente: clienteSeleccionado.idCliente,
-            p_permitir_sin_stock: true,
+            p_permitir_sin_stock: false,
             p_renglones: renglones.map(renglon => ({
                 idProducto: renglon.producto.idProducto,
                 cantidad: renglon.cantidad,
