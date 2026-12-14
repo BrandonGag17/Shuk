@@ -14,6 +14,7 @@ function Productos() {
     const [cargando, setCargando] = useState(false)
     const [categoriaActiva, setCategoriaActiva] = useState('Todas')
     const [categorias, setCategorias] = useState([])
+    const [actualizandoValidacion, setActualizandoValidacion] = useState(null)
     // Conserva el resultado completo ya ordenado. Así cada página es sólo una
     // porción de la misma lista, en vez de ordenar páginas independientes.
     const productosFiltrados = useRef([])
@@ -88,7 +89,7 @@ function Productos() {
         while (quedanProductos) {
             const { data, error } = await supabase
                 .from('Productos')
-                .select('idProducto, Nombre, PrecioVenta, PrecioCompra, Stock, ImagenUrl, TipoProducto')
+                .select('idProducto, Nombre, PrecioVenta, PrecioCompra, Stock, ImagenUrl, TipoProducto, Validado')
                 .order('Nombre', { ascending: true })
                 .order('idProducto', { ascending: true })
                 .range(paginaConsulta * TAMANO_LOTE, (paginaConsulta + 1) * TAMANO_LOTE - 1)
@@ -121,6 +122,33 @@ function Productos() {
         cargarProductos(pagina + 1, true, busqueda, categoriaActiva)
     }
 
+    async function alternarValidacion(producto) {
+        const validado = producto.Validado !== false
+        setActualizandoValidacion(producto.idProducto)
+
+        const { error } = await supabase
+            .from('Productos')
+            .update({ Validado: !validado })
+            .eq('idProducto', producto.idProducto)
+
+        setActualizandoValidacion(null)
+        if (error) {
+            alert('No se pudo cambiar la validación del producto')
+            return
+        }
+
+        setProductos(actuales => actuales.map(actual =>
+            actual.idProducto === producto.idProducto
+                ? { ...actual, Validado: !validado }
+                : actual
+        ))
+        productosFiltrados.current = productosFiltrados.current.map(actual =>
+            actual.idProducto === producto.idProducto
+                ? { ...actual, Validado: !validado }
+                : actual
+        )
+    }
+
     return (
         <div className="productos-page">
             <div className="productos-header">
@@ -149,11 +177,22 @@ function Productos() {
 
             <div className="productos-lista">
                 {productos.map(prod => (
-                    <button className="producto-item" key={prod.idProducto} onClick={() => navigate(`/producto/${prod.idProducto}`)}>
-                        {prod.ImagenUrl && <img src={prod.ImagenUrl} alt={prod.Nombre} />}
-                        <span>{prod.Nombre}</span>
-                        <span className="producto-categoria">{obtenerCategoria(prod.Nombre, prod.TipoProducto)}</span>
-                    </button>
+                    <div className="producto-item" key={prod.idProducto}>
+                        <button className="producto-detalle" type="button" onClick={() => navigate(`/producto/${prod.idProducto}`)}>
+                            {prod.ImagenUrl && <img src={prod.ImagenUrl} alt={prod.Nombre} />}
+                            <span>{prod.Nombre}</span>
+                            <span className="producto-categoria">{obtenerCategoria(prod.Nombre, prod.TipoProducto)}</span>
+                        </button>
+                        <label className="producto-validacion">
+                            <input
+                                type="checkbox"
+                                checked={prod.Validado !== false}
+                                disabled={actualizandoValidacion === prod.idProducto}
+                                onChange={() => alternarValidacion(prod)}
+                            />
+                            <span>{prod.Validado === false ? 'Validar' : 'Invalidar'}</span>
+                        </label>
+                    </div>
                 ))}
             </div>
 

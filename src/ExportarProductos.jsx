@@ -24,7 +24,7 @@ async function obtenerTodosLosProductos() {
     while (quedanProductos) {
         const { data, error } = await supabase
             .from('Productos')
-            .select('idProducto, Nombre, PrecioCompra, PrecioVenta, Stock, NombreProveedor, TipoProducto')
+            .select('idProducto, Nombre, PrecioCompra, PrecioVenta, Stock, NombreProveedor, TipoProducto, Validado')
             .order('Nombre', { ascending: true })
             .order('idProducto', { ascending: true })
             .range(pagina * tamanoLote, (pagina + 1) * tamanoLote - 1)
@@ -56,13 +56,17 @@ function ExportarProductos() {
     const productosFiltrados = useMemo(() => {
         const termino = busqueda.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('es')
         return productos.filter(producto =>
+            producto.Validado !== false &&
             (categoria === 'Todas' || obtenerCategoria(producto.Nombre, producto.TipoProducto) === categoria) &&
             (!termino || String(producto.Nombre ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').includes(termino))
         )
     }, [productos, busqueda, categoria])
 
     const idsCategoria = productos
-        .filter(producto => categoria === 'Todas' || obtenerCategoria(producto.Nombre, producto.TipoProducto) === categoria)
+        .filter(producto =>
+            producto.Validado !== false &&
+            (categoria === 'Todas' || obtenerCategoria(producto.Nombre, producto.TipoProducto) === categoria)
+        )
         .map(producto => producto.idProducto)
 
     function alternarProducto(idProducto) {
@@ -83,7 +87,7 @@ function ExportarProductos() {
 
         setExportando(true)
         const seleccion = productos
-            .filter(producto => seleccionados.includes(producto.idProducto))
+            .filter(producto => producto.Validado !== false && seleccionados.includes(producto.idProducto))
             .sort((productoA, productoB) => {
                 const categoriaA = obtenerCategoria(productoA.Nombre, productoA.TipoProducto)
                 const categoriaB = obtenerCategoria(productoB.Nombre, productoB.TipoProducto)
