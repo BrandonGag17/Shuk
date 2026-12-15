@@ -16,6 +16,7 @@ import ExportarProductos from './ExportarProductos'
 import LoadingIndicator from './LoadingIndicator'
 import { supabase } from './supabaseClient'
 import Auth from './Auth'
+import { PasswordGate } from './PasswordProtection'
 
 
 function App() {
@@ -41,15 +42,15 @@ function App() {
       <Header user={session.user} />
       <LoadingIndicator />
       <Routes>
-        <Route path="/" element={<Productos />} />
+        <Route path="/" element={<PasswordGate userId={session.user.id}><Productos /></PasswordGate>} />
         <Route path="/producto/:id" element={<DetalleProducto />} />
         <Route path="/crear-producto" element={<CrearProducto />} />
         <Route path="/crear-venta" element={<CrearVenta />} />
         <Route path="/crear-cliente" element={<CrearCliente />} />
-        <Route path="/clientes" element={<Clientes />} />
+        <Route path="/clientes" element={<PasswordGate userId={session.user.id}><Clientes /></PasswordGate>} />
         <Route path="/cliente/:id" element={<DetalleCliente />} />
-        <Route path="/ventas" element={<Ventas />} />
-        <Route path="/ganancias" element={<Ganancias />} />
+        <Route path="/ventas" element={<PasswordGate userId={session.user.id}><Ventas /></PasswordGate>} />
+        <Route path="/ganancias" element={<PasswordGate userId={session.user.id}><Ganancias /></PasswordGate>} />
         <Route path="/venta/:id" element={<DetalleVenta />} />
         <Route path="/importar-productos" element={<ImportarProductos />} />
         <Route path="/exportar-productos" element={<ExportarProductos />} />

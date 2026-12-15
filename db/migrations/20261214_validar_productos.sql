@@ -14,3 +14,4 @@ alter table public."Productos"
   alter column "Validado" set not null;
 
 notify pgrst, 'reload schema';
+ 
