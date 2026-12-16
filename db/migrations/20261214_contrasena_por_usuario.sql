@@ -25,7 +25,7 @@ alter table public.password_protection enable row level security;
 alter table public.password_protection force row level security;
 
 drop policy if exists password_protection_por_usuario on public.password_protection;
-create policy password_protection_por_usuario
+create policy password_protection_por_usuarioentr
   on public.password_protection
   for all
   to authenticated

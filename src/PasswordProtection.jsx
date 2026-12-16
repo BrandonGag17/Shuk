@@ -5,6 +5,7 @@ import { supabase } from './supabaseClient'
 import './PasswordProtection.css'
 
 const PASSWORD_CHANGED_EVENT = 'shuk-password-changed'
+const PASSWORD_SESSION_KEY = userId => `shuk-password-access-${userId}`
 
 function bytesAHex(bytes) {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
@@ -211,19 +212,27 @@ function PasswordSettingsModal({ abierto, onCerrar, userId }) {
   )
 }
 
-function PasswordGateState({ children, userId }) {
-  const [accesoConcedido, setAccesoConcedido] = useState(false)
+function PasswordGateState({ children, userId, requerirCadaEntrada }) {
+  const [accesoConcedido, setAccesoConcedido] = useState(
+    () => !requerirCadaEntrada && sessionStorage.getItem(PASSWORD_SESSION_KEY(userId)) === 'true'
+  )
   const [popupAbierto, setPopupAbierto] = useState(true)
   const { configuracion, error } = usePasswordConfig(userId)
 
+  function concederAcceso() {
+    sessionStorage.setItem(PASSWORD_SESSION_KEY(userId), 'true')
+    setAccesoConcedido(true)
+  }
+
   useEffect(() => {
     function mantenerAccesoActual() {
+      sessionStorage.setItem(PASSWORD_SESSION_KEY(userId), 'true')
       setAccesoConcedido(true)
     }
 
     window.addEventListener(PASSWORD_CHANGED_EVENT, mantenerAccesoActual)
     return () => window.removeEventListener(PASSWORD_CHANGED_EVENT, mantenerAccesoActual)
-  }, [])
+  }, [userId])
 
   if (error) {
     return <main className="password-bloqueado"><h2>No se pudo cargar la protección</h2><p role="alert">{error}</p></main>
@@ -236,7 +245,7 @@ function PasswordGateState({ children, userId }) {
       <PasswordAccessModal
         abierto={popupAbierto}
         onCerrar={() => setPopupAbierto(false)}
-        onAcceso={() => setAccesoConcedido(true)}
+        onAcceso={concederAcceso}
         configuracion={configuracion}
       />
       {!popupAbierto && (
@@ -252,8 +261,9 @@ function PasswordGateState({ children, userId }) {
 
 export function PasswordGate({ children, userId }) {
   const ubicacion = useLocation()
+  const requerirCadaEntrada = ubicacion.pathname === '/ganancias'
   return (
-    <PasswordGateState key={ubicacion.pathname} userId={userId}>
+    <PasswordGateState key={ubicacion.pathname} userId={userId} requerirCadaEntrada={requerirCadaEntrada}>
       {children}
     </PasswordGateState>
   )

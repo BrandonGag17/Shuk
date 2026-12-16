@@ -3,6 +3,24 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import './DetalleProducto.css'
 
+async function cargarInventarioProducto(id) {
+    const { data: productos, error: errorProducto } = await supabase
+        .from('Productos')
+        .select('idProducto, Nombre, PrecioCompra, PrecioVenta, Stock, NombreProveedor, TipoProducto, ImagenUrl')
+        .eq('idProducto', id)
+
+    if (errorProducto) return { errorProducto }
+
+    const { data: lotes, error: errorLotes } = await supabase
+        .from('LotesStock')
+        .select('idLote, CantidadInicial, CantidadDisponible, PrecioCompra, PrecioVenta, fechaIngreso')
+        .eq('idProducto', id)
+        .order('fechaIngreso', { ascending: true })
+        .order('idLote', { ascending: true })
+
+    return { producto: productos[0], lotes, errorLotes }
+}
+
 function DetalleProducto() {
 
     const navigate = useNavigate()
@@ -13,7 +31,8 @@ function DetalleProducto() {
     const [nuevoLote, setNuevoLote] = useState({ cantidad: '', precioCompra: '', precioVenta: '' })
     const [agregandoStock, setAgregandoStock] = useState(false)
     const [lotes, setLotes] = useState([])
-    const [cargandoLotes, setCargandoLotes] = useState(true)
+    const [idInventarioCargado, setIdInventarioCargado] = useState(null)
+    const cargandoLotes = idInventarioCargado !== id
     const [resumenAbierto, setResumenAbierto] = useState(false)
     const [fechaDesde, setFechaDesde] = useState('')
     const [fechaHasta, setFechaHasta] = useState('')
@@ -45,35 +64,39 @@ function DetalleProducto() {
     const moneda = valor => Number(valor).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 })
 
     const recargarInventario = useCallback(async () => {
-        setCargandoLotes(true)
-        const { data, error } = await supabase
-            .from('Productos')
-            .select('idProducto, Nombre, PrecioCompra, PrecioVenta, Stock, NombreProveedor, TipoProducto, ImagenUrl')
-            .eq('idProducto', id)
-
-        if (error) {
-            console.log(error)
-            setCargandoLotes(false)
+        const { producto: productoCargado, lotes: lotesCargados, errorProducto, errorLotes } = await cargarInventarioProducto(id)
+        if (errorProducto) {
+            console.log(errorProducto)
+            setIdInventarioCargado(id)
             return
         }
 
-        setProducto(data[0])
-        setForm(data[0])
-
-        const { data: lotesCargados, error: errorLotes } = await supabase
-            .from('LotesStock')
-            .select('idLote, CantidadInicial, CantidadDisponible, PrecioCompra, PrecioVenta, fechaIngreso')
-            .eq('idProducto', id)
-            .order('fechaIngreso', { ascending: true })
-            .order('idLote', { ascending: true })
-
+        setProducto(productoCargado)
+        setForm(productoCargado)
         if (!errorLotes) setLotes(lotesCargados)
-        setCargandoLotes(false)
+        setIdInventarioCargado(id)
     }, [id])
 
     useEffect(() => {
-        recargarInventario()
-    }, [recargarInventario])
+        let vigente = true
+        cargarInventarioProducto(id).then(({ producto: productoCargado, lotes: lotesCargados, errorProducto, errorLotes }) => {
+            if (!vigente) return
+            if (errorProducto) {
+                console.log(errorProducto)
+                setIdInventarioCargado(id)
+                return
+            }
+
+            setProducto(productoCargado)
+            setForm(productoCargado)
+            if (!errorLotes) setLotes(lotesCargados)
+            setIdInventarioCargado(id)
+        })
+
+        return () => {
+            vigente = false
+        }
+    }, [id])
 
     const convertirPrecio = (precio) => {
         // Reemplazar coma por punto para que Number() lo interprete correctamente
@@ -142,6 +165,7 @@ function DetalleProducto() {
         setAgregandoStock(false)
         if (error) return alert(error.message || 'No se pudo agregar el lote de stock')
 
+        setIdInventarioCargado(null)
         await recargarInventario()
         setNuevoLote({ cantidad: '', precioCompra: '', precioVenta: '' })
         alert('Stock agregado')
@@ -161,6 +185,7 @@ function DetalleProducto() {
         setGuardandoStock(false)
         if (error) return alert(error.message || 'No se pudo actualizar el stock')
 
+        setIdInventarioCargado(null)
         await recargarInventario()
         setEditandoStock(false)
         alert('Stock actualizado')
@@ -184,6 +209,7 @@ function DetalleProducto() {
         setGuardandoStock(false)
         if (error) return alert(error.message || 'No se pudo actualizar el lote')
 
+        setIdInventarioCargado(null)
         await recargarInventario()
         setLoteEnEdicion(null)
         alert('Lote actualizado')
@@ -197,6 +223,7 @@ function DetalleProducto() {
         setGuardandoStock(false)
         if (error) return alert(error.message || 'No se pudo eliminar el lote')
 
+        setIdInventarioCargado(null)
         await recargarInventario()
         setLoteEnEdicion(null)
         alert('Lote eliminado')
