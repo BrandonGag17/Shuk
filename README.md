@@ -9,6 +9,7 @@ Aplicación web para que pequeños negocios administren su inventario, clientes,
 - Crear clientes y consultar su historial de compras.
 - Armar ventas, editarlas o cancelarlas, y exportar su comprobante en PDF.
 - Ver ganancias por período, producto o cliente.
+- Proteger el acceso con una contraseña que se solicita al abrir la web y al entrar en Ganancias; se puede cambiar o desactivar desde la configuración.
 - Importar y exportar el catálogo de productos en Excel.
 
 ## Cómo funciona

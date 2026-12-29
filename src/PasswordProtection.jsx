@@ -5,7 +5,6 @@ import { supabase } from './supabaseClient'
 import './PasswordProtection.css'
 
 const PASSWORD_CHANGED_EVENT = 'shuk-password-changed'
-const PASSWORD_SESSION_KEY = userId => `shuk-password-access-${userId}`
 
 function bytesAHex(bytes) {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
@@ -212,21 +211,28 @@ function PasswordSettingsModal({ abierto, onCerrar, userId }) {
   )
 }
 
-function PasswordGateState({ children, userId, requerirCadaEntrada }) {
-  const [accesoConcedido, setAccesoConcedido] = useState(
-    () => !requerirCadaEntrada && sessionStorage.getItem(PASSWORD_SESSION_KEY(userId)) === 'true'
-  )
+export function PasswordGate({ children, userId }) {
+  const ubicacion = useLocation()
+  const [accesoConcedido, setAccesoConcedido] = useState(false)
   const [popupAbierto, setPopupAbierto] = useState(true)
   const { configuracion, error } = usePasswordConfig(userId)
+  const [rutaAnterior, setRutaAnterior] = useState(ubicacion.pathname)
+  const [entradaGananciasPendiente, setEntradaGananciasPendiente] = useState(false)
+
+  if (ubicacion.pathname !== rutaAnterior) {
+    const entrandoEnGanancias = ubicacion.pathname === '/ganancias' && Boolean(configuracion)
+    setRutaAnterior(ubicacion.pathname)
+    setEntradaGananciasPendiente(entrandoEnGanancias)
+    if (entrandoEnGanancias) setPopupAbierto(true)
+  }
 
   function concederAcceso() {
-    sessionStorage.setItem(PASSWORD_SESSION_KEY(userId), 'true')
     setAccesoConcedido(true)
+    setEntradaGananciasPendiente(false)
   }
 
   useEffect(() => {
     function mantenerAccesoActual() {
-      sessionStorage.setItem(PASSWORD_SESSION_KEY(userId), 'true')
       setAccesoConcedido(true)
     }
 
@@ -238,7 +244,7 @@ function PasswordGateState({ children, userId, requerirCadaEntrada }) {
     return <main className="password-bloqueado"><h2>No se pudo cargar la protección</h2><p role="alert">{error}</p></main>
   }
   if (configuracion === undefined) return null
-  if (!configuracion || accesoConcedido) return children
+  if (!configuracion || (accesoConcedido && !entradaGananciasPendiente)) return children
 
   return (
     <>
@@ -256,16 +262,6 @@ function PasswordGateState({ children, userId, requerirCadaEntrada }) {
         </main>
       )}
     </>
-  )
-}
-
-export function PasswordGate({ children, userId }) {
-  const ubicacion = useLocation()
-  const requerirCadaEntrada = ubicacion.pathname === '/ganancias'
-  return (
-    <PasswordGateState key={ubicacion.pathname} userId={userId} requerirCadaEntrada={requerirCadaEntrada}>
-      {children}
-    </PasswordGateState>
   )
 }
 
